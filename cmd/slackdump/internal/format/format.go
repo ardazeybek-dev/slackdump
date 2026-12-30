@@ -125,13 +125,16 @@ func runFormat(ctx context.Context, cmd *base.Command, args []string) error {
 
 		if err := formatSrc(ctx, fsa, src, formatter, el); err != nil {
 			base.SetExitStatus(base.SApplicationError)
+			return err
 		}
 		cfg.Log.InfoContext(ctx, "formatted source", "format", convType.String(), "output", cfg.Output, "took", time.Since(start).String())
 	} else if strings.ToLower(filepath.Ext(input)) == ".json" {
 		f, err := os.Open(input)
 		if err != nil {
 			base.SetExitStatus(base.SUserError)
+			return err
 		}
+		defer f.Close()
 		if err := formatJSONfile(ctx, os.Stdout, formatter, f); err != nil {
 			if errors.Is(err, ErrUnknown) || errors.Is(err, ErrInvalidFormat) {
 				base.SetExitStatus(base.SInvalidParameters)

@@ -23,6 +23,7 @@ import (
 	"log/slog"
 	"path/filepath"
 	"runtime/trace"
+	"slices"
 
 	"github.com/rusq/slack"
 
@@ -112,7 +113,7 @@ func detectAndRead(rs io.ReadSeeker) (*dump, error) {
 
 	if ch, err := unmarshal[[]slack.Channel](rs); err != nil && !isJSONTypeErr(err) {
 		return nil, err
-	} else if len(ch) > 0 && ch[0].Creator != "" {
+	} else if slices.ContainsFunc(ch, isChannel) {
 		d.filetype = dtChannels
 		d.channels = ch
 		return d, nil
@@ -120,7 +121,7 @@ func detectAndRead(rs io.ReadSeeker) (*dump, error) {
 
 	if u, err := unmarshal[[]slack.User](rs); err != nil && !isJSONTypeErr(err) {
 		return nil, err
-	} else if len(u) > 0 && u[0].RealName != "" {
+	} else if slices.ContainsFunc(u, isUser) {
 		d.filetype = dtUsers
 		d.users = u
 		return d, nil
@@ -129,6 +130,18 @@ func detectAndRead(rs io.ReadSeeker) (*dump, error) {
 	// no luck
 	d.filetype = dtUnknown
 	return d, ErrUnknown
+}
+
+// isChannel reports whether the value has a field that only channels have.
+// Direct messages have no creator.
+func isChannel(ch slack.Channel) bool {
+	return ch.Creator != "" || ch.IsIM || ch.IsMpIM
+}
+
+// isUser reports whether the value has a field that only users have. The real
+// name may be empty.
+func isUser(u slack.User) bool {
+	return u.RealName != "" || u.Name != ""
 }
 
 func isJSONTypeErr(err error) bool {
