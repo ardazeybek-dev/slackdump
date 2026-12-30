@@ -17,6 +17,7 @@ package format
 
 import (
 	"bytes"
+	"strings"
 	"testing"
 
 	"github.com/rusq/slack"
@@ -124,4 +125,32 @@ func TestText_Conversation(t *testing.T) {
 		})
 	}
 
+}
+
+func TestText_Users(t *testing.T) {
+	t.Run("users with the same name", func(t *testing.T) {
+		users := []slack.User{
+			{ID: "U3", Name: "zoe"},
+			{ID: "U1", Name: "sam", Deleted: true},
+			{ID: "U2", Name: "sam", Profile: slack.UserProfile{Email: "sam@example.com"}},
+		}
+		var buf bytes.Buffer
+		if err := NewText().Users(t.Context(), &buf, users); err != nil {
+			t.Fatal(err)
+		}
+		var got [][]string
+		for line := range strings.Lines(buf.String()) {
+			if f := strings.Fields(line); len(f) > 0 {
+				got = append(got, f)
+			}
+		}
+		want := [][]string{
+			{"Name", "ID", "Bot?", "Email", "Deleted?", "Restricted?"},
+			{"sam", "U1", "deleted"},
+			{"sam", "U2", "sam@example.com"},
+			{"zoe", "U3"},
+		}
+		assert.Equal(t, want, got)
+		assert.Equal(t, "U3", users[0].ID, "the input must keep its order")
+	})
 }

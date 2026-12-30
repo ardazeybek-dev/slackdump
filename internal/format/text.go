@@ -21,7 +21,7 @@ import (
 	"fmt"
 	"html"
 	"io"
-	"sort"
+	"slices"
 	"strings"
 	"text/tabwriter"
 	"time"
@@ -142,35 +142,31 @@ func (txt *Text) usersFull(_ context.Context, w io.Writer, u []slack.User) error
 		return fmt.Errorf("writer error: %w", err)
 	}
 
-	var (
-		names   = make([]string, 0, len(u))
-		usermap = make(structures.UserIndex, len(u))
-	)
-	for i := range u {
-		names = append(names, u[i].Name)
-		usermap[u[i].Name] = &u[i]
-	}
-	sort.Strings(names)
+	// The name is not unique, e.g. deleted users and bots can share one.
+	sorted := slices.Clone(u)
+	slices.SortStableFunc(sorted, func(a, b slack.User) int {
+		return strings.Compare(a.Name, b.Name)
+	})
 
 	// data
-	for _, name := range names {
+	for _, user := range sorted {
 		var (
 			deleted    string
 			bot        string
 			restricted string
 		)
-		if usermap[name].Deleted {
+		if user.Deleted {
 			deleted = "deleted"
 		}
-		if usermap[name].IsBot {
+		if user.IsBot {
 			bot = "bot"
 		}
-		if usermap[name].IsRestricted {
+		if user.IsRestricted {
 			restricted = "restricted"
 		}
 
 		_, err := fmt.Fprintf(writer, strFormat,
-			name, usermap[name].ID, bot, usermap[name].Profile.Email, deleted, restricted,
+			user.Name, user.ID, bot, user.Profile.Email, deleted, restricted,
 		)
 		if err != nil {
 			return fmt.Errorf("writer error: %w", err)
