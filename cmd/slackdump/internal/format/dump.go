@@ -135,7 +135,7 @@ func detectAndRead(rs io.ReadSeeker) (*dump, error) {
 // isChannel reports whether the value has a field that only channels have.
 // Direct messages have no creator.
 func isChannel(ch slack.Channel) bool {
-	return ch.Creator != "" || ch.IsIM || ch.IsMpIM
+	return ch.Creator != "" || ch.IsChannel || ch.IsGroup || ch.IsIM || ch.IsMpIM
 }
 
 // isUser reports whether the value has a field that only users have. The real

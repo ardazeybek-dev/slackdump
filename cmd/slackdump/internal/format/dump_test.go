@@ -33,6 +33,7 @@ func Test_detectAndRead(t *testing.T) {
 		{"channels", `[{"id": "C1", "name": "general", "creator": "U1"}]`, dtChannels, nil},
 		{"channels, the first one is a direct message", `[{"id": "D1", "is_im": true, "user": "U1"}, {"id": "C1", "name": "general", "creator": "U1"}]`, dtChannels, nil},
 		{"only direct messages", `[{"id": "D1", "is_im": true, "user": "U1"}]`, dtChannels, nil},
+		{"channel without a creator", `[{"id": "C1", "name": "general", "is_channel": true}]`, dtChannels, nil},
 		{"users", `[{"id": "U1", "name": "bob", "real_name": "Bob"}]`, dtUsers, nil},
 		{"users, the first one has no real name", `[{"id": "U1", "name": "bot"}, {"id": "U2", "name": "bob", "real_name": "Bob"}]`, dtUsers, nil},
 		{"empty list", `[]`, dtUnknown, ErrUnknown},
